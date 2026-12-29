@@ -1,20 +1,20 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
+﻿using Microsoft.CSharp.RuntimeBinder;
 
 namespace ConsoleApplication
 {
 	class Program
 	{
-		static void Main(string[] args)
+		static async Task Main(string[] args)
 		{
 			//dynamic型
 			try {
 				DynamicSample();
 			}
-			catch { }
+			catch (RuntimeBinderException ex)
+			{
+				//存在しないメソッドの呼び出しは、コンパイル時ではなく実行時にエラーになる
+				Console.WriteLine(ex.Message);
+			}
 
 			//************************************************
 			{ 
@@ -32,7 +32,7 @@ namespace ConsoleApplication
 			}
 			//************************************************
 			{ 
-			string[] a = { "a", "b", null, "d" };
+			string?[] a = { "a", "b", null, "d" };
 			foreach (var n in a.Where(c => c != null).Select((s, i) => new { i, s }))
 				Console.WriteLine($"{n.s}さんは、{n.i + 1}位です。");
 			}
@@ -57,7 +57,7 @@ namespace ConsoleApplication
 			}
 			//************************************************
 			{
-				string a = null;
+				string? a = null;
 				Console.WriteLine(a ?? "(null)");	//(null)
 				a = "a";
 				Console.WriteLine(a ?? "(null)");	//a
@@ -90,16 +90,10 @@ namespace ConsoleApplication
 				TestOptionParam(amt:100, shop:"ok");
 			}
 			//************************************************
+			//データベースが必要なため、引数に --db を付けたときだけ実行する
+			if (args.Contains("--db"))
 			{
-				//Properties.Settings setting = new Properties.Settings();
-				//DataClasses1DataContext context = new DataClasses1DataContext(setting.WAStorageEmulatorDb30ConnectionString);
-
-				//var c = context.Account.Count();
-				//Console.WriteLine("Account Count:" + c);
-
-			}
-			{ 
-				var model = new Model1();
+				using var model = new Model1();
 
 				//model.Database.Log = p => Console.WriteLine(p);
 
@@ -116,9 +110,8 @@ namespace ConsoleApplication
 
 			{
 				//実行する。
-				C_逆引きレシピ.Run();
+				await C_逆引きレシピ.Run();
 			}
-			Console.ReadLine();
 		}
 
 		/// <summary>
@@ -127,7 +120,7 @@ namespace ConsoleApplication
 		/// <param name="shop">店舗コード（空(null)の場合は担当店舗）</param>
 		/// <param name="amt"></param>
 		/// <param name="age"></param>
-		static void TestOptionParam(string shop = null, int amt = 0, int age = 0)
+		static void TestOptionParam(string? shop = null, int amt = 0, int age = 0)
 		{
 
 		}
@@ -139,7 +132,7 @@ namespace ConsoleApplication
 			Console.WriteLine("end");
 		}
 
-		class Example { internal string A, B, C; }
+		class Example { internal string A = "", B = "", C = ""; }
 
 		enum 有効無効
 		{

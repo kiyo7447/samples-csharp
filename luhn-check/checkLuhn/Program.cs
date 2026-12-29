@@ -1,54 +1,49 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
-
 namespace checkLuhn
 {
-	class Program
+	public static class Program
 	{
-		static void Main(string[] args)
-        {
+		static int Main(string[] args)
+		{
+			if (args.Length != 1)
+			{
+				Console.Error.WriteLine("使い方: checkLuhn <番号>");
+				return 2;
+			}
 
-			bool f = IsCreditCardValid(args[0]);
+			bool valid = IsCreditCardValid(args[0]);
+			Console.WriteLine(valid ? "ok!" : "ng!");
+			return valid ? 0 : 1;
+		}
 
-			if (f == true)
-				Console.WriteLine("ok!");
-			else
-				Console.WriteLine("ng!");
-        }
-
+		/// <summary>
+		/// カード番号のチェックデジットを、Luhnアルゴリズムで検証する
+		/// </summary>
+		/// <param name="cardNumber">13～19桁の番号。空白とハイフンで区切ってもよい</param>
 		public static bool IsCreditCardValid(string cardNumber)
 		{
-			const string allowed = "0123456789";
-			int i;
+			int count = 0;
+			int total = 0;
 
-			StringBuilder cleanNumber = new StringBuilder();
-			for (i = 0; i < cardNumber.Length; i++)
+			//右端から数えて偶数番目の数字を2倍し、9を超えたら9を引いて合計する
+			for (int i = cardNumber.Length - 1; i >= 0; i--)
 			{
-				if (allowed.IndexOf(cardNumber.Substring(i, 1)) >= 0)
-					cleanNumber.Append(cardNumber.Substring(i, 1));
+				char c = cardNumber[i];
+				if (c is ' ' or '-')
+					continue;
+				if (!char.IsAsciiDigit(c))
+					return false;
+
+				int digit = c - '0';
+				if (++count % 2 == 0)
+				{
+					digit *= 2;
+					if (digit > 9)
+						digit -= 9;
+				}
+				total += digit;
 			}
-			if (cleanNumber.Length < 13 || cleanNumber.Length > 16)
-				return false;
 
-			for (i = cleanNumber.Length + 1; i <= 16; i++)
-				cleanNumber.Insert(0, "0");
-
-			int multiplier, digit, sum, total = 0;
-			string number = cleanNumber.ToString();
-
-			for (i = 1; i <= 16; i++)
-			{
-				multiplier = 1 + (i % 2);
-				digit = int.Parse(number.Substring(i - 1, 1));
-				sum = digit * multiplier;
-				if (sum > 9)
-					sum -= 9;
-				total += sum;
-			}
-			return (total % 10 == 0);
+			return count is >= 13 and <= 19 && total % 10 == 0;
 		}
 	}
 }

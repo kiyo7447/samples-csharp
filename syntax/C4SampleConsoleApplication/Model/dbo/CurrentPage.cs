@@ -1,3 +1,4 @@
+#nullable disable
 namespace ConsoleApplication
 {
     using System;

@@ -1,10 +1,4 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
-
-using static System.Console;
+﻿using static System.Console;
 using static CSharp7ConsoleApp.Program;
 
 namespace CSharp7ConsoleApp
@@ -26,7 +20,11 @@ namespace CSharp7ConsoleApp
 		{
 			Log("start");
 
-			//dynamicがあるよ。
+			//dynamicは、実行時に型が決まる
+			dynamic value = 1;
+			WriteLine($"{value + 1}");	//2
+			value = "1";
+			WriteLine($"{value + 1}");	//11
 
 			Log("end");
 		}

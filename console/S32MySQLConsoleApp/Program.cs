@@ -1,70 +1,66 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Data;
-using System.IO;
-using System.Threading.Tasks;
-using Amazon;
+using System.Globalization;
 using Amazon.S3;
-using Amazon.S3.Model;
 using MySql.Data.MySqlClient;
 
 namespace ProductMasterImporter
 {
-	class Program
+	public record ProductMaster(string Code, string Name, int Price);
+
+	public static class Program
 	{
-		static async Task Main(string[] args)
+		static async Task<int> Main()
 		{
-			// Amazon S3 の認証情報を設定します
-			var s3Config = new AmazonS3Config
+			// 接続先はソースに書かず、環境変数から読み取る
+			string? bucketName = Environment.GetEnvironmentVariable("S3_BUCKET_NAME");
+			string? connectionString = Environment.GetEnvironmentVariable("MYSQL_CONNECTION_STRING");
+			if (string.IsNullOrEmpty(bucketName) || string.IsNullOrEmpty(connectionString))
 			{
-				RegionEndpoint = RegionEndpoint.USEast1,
-				// 以下は、必要に応じて設定してください
-				//  Credentials = new Amazon.Runtime.BasicAWSCredentials("accessKeyId", "secretAccessKey")
-			};
-			var s3Client = new AmazonS3Client(s3Config);
-
-			// Amazon S3 バケットから CSV ファイルをダウンロードします
-			var getObjectRequest = new GetObjectRequest
-			{
-				BucketName = "s3-bucket-name",
-				Key = "product_master.csv"
-			};
-			using var getObjectResponse = await s3Client.GetObjectAsync(getObjectRequest);
-			using var streamReader = new StreamReader(getObjectResponse.ResponseStream);
-			var csvData = await streamReader.ReadToEndAsync();
-
-			// AWS Aurora データベースへの接続情報を設定します
-			var connectionStringBuilder = new MySqlConnectionStringBuilder
-			{
-				Server = "database-host-name",
-				Database = "database-name",
-				UserID = "database-user-id",
-				Password = "database-password"
-			};
-			using var connection = new MySqlConnection(connectionStringBuilder.ConnectionString);
-
-			// 商品マスタテーブルに CSV ファイルのデータを挿入します
-			var insertCommand = new MySqlCommand
-			{
-				Connection = connection,
-				CommandText = "INSERT INTO product_master (product_code, product_name, price) VALUES (@product_code, @product_name, @price);"
-			};
-			insertCommand.Parameters.Add("@product_code", MySqlDbType.VarChar);
-			insertCommand.Parameters.Add("@product_name", MySqlDbType.VarChar);
-			insertCommand.Parameters.Add("@price", MySqlDbType.Int32);
-			await connection.OpenAsync();
-			foreach (var line in csvData.Split('\n'))
-			{
-				var values = line.Split(',');
-				if (values.Length == 3)
-				{
-					insertCommand.Parameters["@product_code"].Value = values[0];
-					insertCommand.Parameters["@product_name"].Value = values[1];
-					insertCommand.Parameters["@price"].Value = int.Parse(values[2]);
-					await insertCommand.ExecuteNonQueryAsync();
-				}
+				Console.Error.WriteLine("環境変数 S3_BUCKET_NAME と MYSQL_CONNECTION_STRING を設定してください。");
+				return 2;
 			}
-			await connection.CloseAsync();
+
+			// 認証情報とリージョンは、AWS SDKが環境変数や ~/.aws から自動で読み取る
+			using var s3Client = new AmazonS3Client();
+			using var response = await s3Client.GetObjectAsync(bucketName, "product_master.csv");
+			using var reader = new StreamReader(response.ResponseStream);
+
+			// 商品マスタテーブルに CSV ファイルのデータを挿入する。途中で失敗したときは、全件を取り消す
+			await using var connection = new MySqlConnection(connectionString);
+			await connection.OpenAsync();
+			await using var transaction = await connection.BeginTransactionAsync();
+			await using var command = new MySqlCommand(
+				"INSERT INTO product_master (product_code, product_name, price) VALUES (@product_code, @product_name, @price);",
+				connection, (MySqlTransaction)transaction);
+			command.Parameters.Add("@product_code", MySqlDbType.VarChar);
+			command.Parameters.Add("@product_name", MySqlDbType.VarChar);
+			command.Parameters.Add("@price", MySqlDbType.Int32);
+
+			int count = 0;
+			while (await reader.ReadLineAsync() is { } line)
+			{
+				if (line.Length == 0)
+					continue;
+				ProductMaster product = ParseLine(line);
+				command.Parameters["@product_code"].Value = product.Code;
+				command.Parameters["@product_name"].Value = product.Name;
+				command.Parameters["@price"].Value = product.Price;
+				count += await command.ExecuteNonQueryAsync();
+			}
+			await transaction.CommitAsync();
+
+			Console.WriteLine($"{count}件を挿入しました。");
+			return 0;
+		}
+
+		/// <summary>
+		/// 「商品コード,商品名,価格」の1行を読み取る（引用符で囲んだカンマには対応しない）
+		/// </summary>
+		public static ProductMaster ParseLine(string line)
+		{
+			string[] values = line.Split(',');
+			if (values.Length != 3 || !int.TryParse(values[2], CultureInfo.InvariantCulture, out int price))
+				throw new FormatException($"「商品コード,商品名,価格」の形式ではありません: {line}");
+			return new ProductMaster(values[0], values[1], price);
 		}
 	}
 }

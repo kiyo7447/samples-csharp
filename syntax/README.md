@@ -12,9 +12,13 @@ C#の文法や書き方を試したコンソールアプリです。名前付き
 
 ## 環境
 
-- .NET Framework 4.6.1
-- Entity Framework
+- .NET 10
+- Entity Framework 6.5（`--db` を付けたときだけ使用）
 
-## 開き方
+## 使い方
 
-`C4SampleConsoleApplication.sln` をVisual Studioで開きます。
+```shell
+dotnet run --project C4SampleConsoleApplication
+```
+
+HTTP通信のサンプルは `https://example.com/` に接続します。末尾に `-- --db` を付けると、SQL Server LocalDBに接続するサンプルも実行します。このとき、データベース `WAStorageEmulatorDb30` がなければ作成されます。

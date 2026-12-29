@@ -4,16 +4,16 @@
 
 ## 使い方
 
-```bat
-checkLuhn.exe <番号>
+```shell
+dotnet run --project checkLuhn -- 4111111111111111
 ```
 
-正しければ `ok!`、正しくなければ `ng!` と表示します。
+正しければ `ok!`、正しくなければ `ng!` と表示します。番号は13～19桁で、空白とハイフンで区切ることもできます。
 
 ## 環境
 
-- .NET Framework 4.5
+- .NET 10
 
 ## 開き方
 
-`checkLuhn.sln` をVisual Studioで開きます。
+`checkLuhn.sln` をVisual Studioで開くこともできます。

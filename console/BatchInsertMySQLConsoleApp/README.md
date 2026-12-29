@@ -1,4 +1,17 @@
-﻿以下は、.NET 6 で MySQL にバッチ挿入するプログラムの例です。このプログラムでは、CSVファイルからデータを読み取り、複数の行を1つのバッチでデータベースに挿入します。
+# MySQLへの一括挿入
 
+CSVファイルを読み取り、最大1,000行を1つのINSERT文にまとめてMySQLに挿入します。途中で失敗したときは、全件を取り消します。
 
-上記のプログラムでは、まずMySQLデータベースに接続するための接続文字列を設定します。次に、ReadDataFromCsvメソッドを使用して、CSVファイルからデータを読み取ります。最後に、複数の行を含むバッチを作成し、ExecuteNonQueryメソッドを使用してデータベースに挿入します。batchSize変数は、1つのバッチに含める行数を設定するために使用されます。
+## テーブル
+
+```sql
+CREATE TABLE products (name VARCHAR(100) NOT NULL, price INT NOT NULL);
+```
+
+## 使い方
+
+環境変数 `MYSQL_CONNECTION_STRING` に接続文字列を設定して実行します。ファイル名を省略すると、同梱の `data.csv` を使います。
+
+```shell
+dotnet run -- data.csv
+```

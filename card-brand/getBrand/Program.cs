@@ -1,64 +1,63 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
 using System.Text.RegularExpressions;
-using System.Threading.Tasks;
 
 namespace getBrand
 {
-	class Program
+	public static partial class Program
 	{
-		static void Main(string[] args)
+		static int Main(string[] args)
 		{
+			if (args.Length != 1)
+			{
+				Console.Error.WriteLine("使い方: getBrand <カード番号>");
+				return 2;
+			}
 			Console.WriteLine(GetCreditCardType(args[0]));
+			return 0;
 		}
 
+		//パターンはコンパイル時にコードへ変換する（GeneratedRegex）
+		//末尾の\zは、$と違って改行を許さない
 
-		public static string GetCreditCardType(string CreditCardNumber)
+		//American Express
+		//34、37で始まる15桁の数字
+		[GeneratedRegex(@"^3[47][0-9]{13}\z")]
+		private static partial Regex AmericanExpress { get; }
+
+		//Diners Club
+		//300～305、36、38で始まる14桁の数字
+		[GeneratedRegex(@"^3(?:0[0-5]|[68][0-9])[0-9]{11}\z")]
+		private static partial Regex DinersClub { get; }
+
+		//Discover Card
+		//6011、644～649、65で始まる16桁の数字
+		[GeneratedRegex(@"^6(?:011|4[4-9][0-9]|5[0-9]{2})[0-9]{12}\z")]
+		private static partial Regex Discover { get; }
+
+		//JCB
+		//2131、1800で始まる15桁の数字
+		//35で始まる16桁の数字
+		[GeneratedRegex(@"^(?:2131|1800|35[0-9]{3})[0-9]{11}\z")]
+		private static partial Regex Jcb { get; }
+
+		//MasterCard
+		//51～55、2221～2720で始まる16桁の数字
+		[GeneratedRegex(@"^(?:5[1-5][0-9]{2}|222[1-9]|22[3-9][0-9]|2[3-6][0-9]{2}|27[01][0-9]|2720)[0-9]{12}\z")]
+		private static partial Regex MasterCard { get; }
+
+		//VISA
+		//4で始まる16桁または13桁の数字
+		[GeneratedRegex(@"^4[0-9]{12}(?:[0-9]{3})?\z")]
+		private static partial Regex Visa { get; }
+
+		public static string GetCreditCardType(string creditCardNumber) => creditCardNumber switch
 		{
-			//American Express
-			//34～、37～	15桁
-			Regex regExpress = new Regex("^3[47][0-9]{13}$");
-
-			//Diner Club
-			//300～305、36、38で始まる14桁の数字
-			Regex regDiners = new Regex("^3(?:0[0-5]|[68][0-9])[0-9]{11}$");
-	
-			//Discover Card
-			//6011、65で始まる16桁の数字
-			Regex regDiscover = new Regex("^6(?:011|5[0-9]{2})[0-9]{12}$");
-
-			//JCB
-			//2131、1800で始まる15桁
-			//35から始まる16桁の数字
-			Regex regJSB = new Regex("^(?:2131|1800|35\\d{3})\\d{11}$");
-
-			//Master Card
-			//51～55で始まる16桁の数字
-			Regex regVisa = new Regex("^4[0-9]{12}(?:[0-9]{3})?$");
-			
-			//VISA
-			//4で始まる16桁または13桁の数字
-			Regex regMaster = new Regex("^5[1-5][0-9]{14}$");
-			
-
-
-			if (regVisa.IsMatch(CreditCardNumber))
-				return "VISA";
-			if (regMaster.IsMatch(CreditCardNumber))
-				return "MASTER";
-			if (regExpress.IsMatch(CreditCardNumber))
-				return "AEXPRESS";
-			if (regDiners.IsMatch(CreditCardNumber))
-				return "DINERS";
-			if (regDiscover.IsMatch(CreditCardNumber))
-				return "DISCOVERS";
-			if (regJSB.IsMatch(CreditCardNumber))
-				return "JSB";
-			return "invalid";
-
-		}
-
+			_ when Visa.IsMatch(creditCardNumber) => "VISA",
+			_ when MasterCard.IsMatch(creditCardNumber) => "MASTER",
+			_ when AmericanExpress.IsMatch(creditCardNumber) => "AMEX",
+			_ when DinersClub.IsMatch(creditCardNumber) => "DINERS",
+			_ when Discover.IsMatch(creditCardNumber) => "DISCOVER",
+			_ when Jcb.IsMatch(creditCardNumber) => "JCB",
+			_ => "invalid"
+		};
 	}
 }

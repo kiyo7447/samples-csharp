@@ -1,0 +1,23 @@
+<Solution>
+  <Folder Name="/card-brand/">
+    <Project Path="card-brand/getBrand/getBrand.csproj" />
+  </Folder>
+  <Folder Name="/luhn-check/">
+    <Project Path="luhn-check/checkLuhn/checkLuhn.csproj" />
+  </Folder>
+  <Folder Name="/console/">
+    <Project Path="console/BatchInsertMySQLConsoleApp/BatchInsertMySQLConsoleApp.csproj" />
+    <Project Path="console/LoggingConsoleApp/LoggingConsoleApp.csproj" />
+    <Project Path="console/S32MySQLConsoleApp/S32MySQLConsoleApp.csproj" />
+    <Project Path="console/SeriLogConsoleApp/SeriLogConsoleApp.csproj" />
+  </Folder>
+  <Folder Name="/language-version/">
+    <Project Path="language-version/CSharp7ConsoleApp/CSharp7.0ConsoleApp.csproj" />
+  </Folder>
+  <Folder Name="/syntax/">
+    <Project Path="syntax/C4SampleConsoleApplication/C4SmapleConsoleApplication.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/SamplesCSharp.Tests/SamplesCSharp.Tests.csproj" />
+  </Folder>
+</Solution>

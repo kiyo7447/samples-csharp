@@ -11,12 +11,14 @@ C#の言語バージョンごとに、追加された機能を確認するサン
 | `Sample4.cs` | C# 4.0 | `dynamic` による動的型付け |
 | `Sample5.cs` | C# 5.0 | CallerInfo属性 |
 | `Sample6.cs` | C# 6.0 | `nameof` 演算子、インデックス初期化子 |
-| `Sample7X.cs` | C# 7.x | タプル、型のスイッチ |
+| `Sample7X.cs` | C# 7.x | タプル、`when` つきの `switch` |
 
 ## 環境
 
-- .NET Framework 4.8
+- .NET 10
 
-## 開き方
+## 使い方
 
-`CSharpSample.sln` をVisual Studioで開きます。
+```shell
+dotnet run --project CSharp7ConsoleApp
+```

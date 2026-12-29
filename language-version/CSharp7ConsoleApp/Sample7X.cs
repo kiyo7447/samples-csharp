@@ -1,9 +1,4 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
-using static System.Console;
+﻿using static System.Console;
 using static CSharp7ConsoleApp.Program;
 
 namespace CSharp7ConsoleApp
@@ -19,7 +14,7 @@ namespace CSharp7ConsoleApp
 		{
 			Log("start");
 			タプル();
-			型のスイッチ();
+			whenつきのswitch();
 			Log("end");
 		}
 
@@ -53,24 +48,25 @@ namespace CSharp7ConsoleApp
 			システムエラー = 900
 		}
 
-		void 型のスイッチ()
+		void whenつきのswitch()
 		{
 			Log("start");
 
 			var result = (int)ResultEnum.警告エラー;
 			switch (result)
 			{
-				case int n when n == 3:
-					WriteLine("正常");
+				//上から順に判定するため、大きい値の条件を先に書く
+				case int n when n >= (int)ResultEnum.システムエラー:
+					WriteLine("システムエラー");
 					break;
-				case int n when n >= 500:
-					WriteLine("業務エラー");
-					break;
-				case int n when n >= 800:
+				case int n when n >= (int)ResultEnum.警告エラー:
 					WriteLine("警告エラー");
 					break;
-				case int n when n >= 900:
-					WriteLine("システムエラー");
+				case int n when n >= (int)ResultEnum.業務エラー:
+					WriteLine("業務エラー");
+					break;
+				case (int)ResultEnum.正常:
+					WriteLine("正常");
 					break;
 			}
 

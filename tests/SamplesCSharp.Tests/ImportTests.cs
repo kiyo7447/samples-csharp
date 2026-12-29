@@ -1,0 +1,42 @@
+using BatchInsertExample;
+
+namespace SamplesCSharp.Tests;
+
+[TestClass]
+public class ImportTests
+{
+	[TestMethod]
+	public void 一括挿入のSQLとパラメーターが対応する()
+	{
+		using var command = Program.CreateInsertCommand([new Product("a", 1), new Product("b'; --", 2)]);
+
+		Assert.AreEqual("INSERT INTO products (name, price) VALUES (@name0, @price0), (@name1, @price1)", command.CommandText);
+		CollectionAssert.AreEqual(
+			new object[] { "a", 1, "b'; --", 2 },
+			command.Parameters.Cast<MySql.Data.MySqlClient.MySqlParameter>().Select(p => p.Value).ToArray());
+	}
+
+	[TestMethod]
+	public void CSVの行を読み取る()
+	{
+		Assert.AreEqual(new Product("りんご", 120), Program.ParseLine("りんご,120"));
+		Assert.AreEqual(new ProductMasterImporter.ProductMaster("A1", "りんご", 120), ProductMasterImporter.Program.ParseLine("A1,りんご,120"));
+	}
+
+	[TestMethod]
+	[DataRow("りんご")]
+	[DataRow("りんご,高い")]
+	[DataRow("A1,りんご,120,1")]
+	public void 形式の違う行は例外になる(string line)
+	{
+		Assert.ThrowsExactly<FormatException>(() => Program.ParseLine(line));
+		Assert.ThrowsExactly<FormatException>(() => ProductMasterImporter.Program.ParseLine(line));
+	}
+
+	[TestMethod]
+	public void 同梱のCSVをすべて読み取れる()
+	{
+		string path = Path.Combine(AppContext.BaseDirectory, "data.csv");
+		Assert.HasCount(3, File.ReadLines(path).Select(Program.ParseLine).ToList());
+	}
+}

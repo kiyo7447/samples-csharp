@@ -1,19 +1,11 @@
-﻿using System;
-using System.Collections;
-using System.Collections.Generic;
-using System.Data.SqlClient;
-using System.IO;
-using System.Linq;
-using System.Net.Http;
-using System.Text;
-using System.Threading.Tasks;
+﻿using System.Data.SqlClient;
 using static System.Console;
 
 namespace ConsoleApplication
 {
 	internal class C_逆引きレシピ
 	{
-		public static async void Run()
+		public static async Task Run()
 		{
 			var c = new C_逆引きレシピ();
 
@@ -80,15 +72,21 @@ namespace ConsoleApplication
 
 		async Task<string> AsyncAwait()
 		{
-			var url = "http://www.s-giken.co.jp";
+			var url = "https://example.com/";
 
-			var client = new HttpClient();
+			//usingで破棄する。繰り返し呼び出すアプリでは、HttpClientを使い回す
+			using var client = new HttpClient();
 
-			var res = await client.GetAsync(url);
+			try
+			{
+				var content = await client.GetStringAsync(url);
 
-			var content = await res.Content.ReadAsStringAsync();
-
-			return content;
+				return $"{url} から{content.Length}文字を取得";
+			}
+			catch (HttpRequestException ex)
+			{
+				return $"{url} の取得に失敗: {ex.Message}";
+			}
 		}
 
 		void Nameof()
@@ -99,21 +97,21 @@ namespace ConsoleApplication
 
 		void Null条件演算子()
 		{
-			Parson p = null;
+			Parson? p = null;
 
 			Console.WriteLine($"{p?.Name}");
 			//空文字を出力
 
 
-			int?[] i = new int?[] { 0, 1, null };
+			int?[]? i = new int?[] { 0, 1, null };
 			//InvalidOutOfRangeExceptionが発生する。
 			//Console.WriteLine($"{i?[3]}");
 
 			Console.WriteLine($"{i?[2]}");
 
-			Console.WriteLine($"{i[2]}");
+			Console.WriteLine($"{i![2]}");
 
-			int[] j = null;//= new int[3];
+			int[]? j = null;//= new int[3];
 			Console.WriteLine($"{{j?[2]}}={j?[2]}");
 			//'System.NullReferenceException' 
 			//Console.WriteLine($"{{j[2]}}={j[2]}");
@@ -122,7 +120,7 @@ namespace ConsoleApplication
 
 		class Parson
 		{
-			public string Name { get; set; }
+			public string Name { get; set; } = "";
 			public int Age { get; set; }
 		}
 
@@ -165,11 +163,11 @@ namespace ConsoleApplication
 			{
 				//--- デッドロック
 			}
-			catch (SqlException ex)
+			catch (SqlException)
 			{
 				//--- デッドロック以外のSqlExceptionに関する処理
 			}
-			catch (Exception ex)
+			catch (Exception)
 			{
 				//--- その他のすべての例外
 			}
@@ -216,13 +214,16 @@ namespace ConsoleApplication
 	}
 	static class Extensions
 	{
+		/// <summary>
+		/// Stackの拡張メソッド Add
+		/// </summary>
 		public static void Add(this Stack<int> stack, int n)
 		{
 			stack.Push(n);
 		}
-		/// 
-		/// Stackの拡張メソッド Add
-		/// 
+		/// <summary>
+		/// Queueの拡張メソッド Add
+		/// </summary>
 		public static void Add(this Queue<int> queue, int n)
 		{
 			queue.Enqueue(n);

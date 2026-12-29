@@ -1,11 +1,4 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Diagnostics;
-using System.Linq;
-using System.Runtime.CompilerServices;
-using System.Text;
-using System.Text.RegularExpressions;
-using System.Threading.Tasks;
+﻿using System.Runtime.CompilerServices;
 
 using static System.Console;
 
@@ -45,21 +38,15 @@ value=う, index=2
 				return (0b0111_1011, "aaa");
 			}
 
-#if DEBUG
-			//            Console.In.ReadLine();
-#endif
-			new Sample5().Run();
+			new Sample4().Run();
 			new Sample5().Run();
 			new Sample6().Run();
 			new Sample70().Run();
-			ReadLine();
 		}
 
 		internal static void Log(string className, string methodName, string message) => WriteLine($"{DateTime.Now:yyyy/MM/dd HH:mm:ss} {className} {methodName} {message}");
 
 		//C# 5.0
-		internal static void Log(string message, [CallerFilePath] string file = "", [CallerLineNumber] int line = 0, [CallerMemberName] string member = "") => WriteLine($"{DateTime.Now:yyyy/MM/dd HH:mm:ss} {File2Class(file)}{line,4} {member} {message}");
-
-		static string File2Class(string file) => Regex.Replace(file, "^(.+)(?<className>(?<=\\\\).+)(?<extension>[.]cs)$", "${className}");
+		internal static void Log(string message, [CallerFilePath] string file = "", [CallerLineNumber] int line = 0, [CallerMemberName] string member = "") => WriteLine($"{DateTime.Now:yyyy/MM/dd HH:mm:ss} {Path.GetFileNameWithoutExtension(file)}{line,4} {member} {message}");
 	}
 }

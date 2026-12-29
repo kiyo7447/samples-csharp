@@ -24,7 +24,19 @@ public class ImportTests
 	}
 
 	[TestMethod]
+	[DataRow("\"りんご\"", "りんご")]
+	[DataRow("\"りんご,青森産\"", "りんご,青森産")]
+	[DataRow("\"24\"\"モニター\"", "24\"モニター")]
+	[DataRow(" りんご ", " りんご ")]
+	public void 引用符で囲んだ値を読み取る(string field, string expected)
+	{
+		Assert.AreEqual(new Product(expected, 120), Program.ParseLine(field + ",120"));
+		Assert.AreEqual(new ProductMasterImporter.ProductMaster("A1", expected, 120), ProductMasterImporter.Program.ParseLine($"\"A1\",{field},120"));
+	}
+
+	[TestMethod]
 	[DataRow("りんご")]
+	[DataRow("\"りんご,120")]
 	[DataRow("りんご,高い")]
 	[DataRow("A1,りんご,120,1")]
 	public void 形式の違う行は例外になる(string line)

@@ -87,6 +87,11 @@ namespace ConsoleApplication
 			{
 				return $"{url} の取得に失敗: {ex.Message}";
 			}
+			catch (OperationCanceledException)
+			{
+				//タイムアウトは、HttpRequestExceptionではなくTaskCanceledExceptionになる
+				return $"{url} の取得がタイムアウトしました";
+			}
 		}
 
 		void Nameof()

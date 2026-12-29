@@ -2,10 +2,12 @@
 
 CSVファイルを読み取り、最大1,000行を1つのINSERT文にまとめてMySQLに挿入します。途中で失敗したときは、全件を取り消します。
 
+CSVの文字コードはUTF-8です。それ以外の文字コードで保存したファイルは、エラーになります。取り消しには、トランザクションに対応したInnoDBのテーブルが必要です。
+
 ## テーブル
 
 ```sql
-CREATE TABLE products (name VARCHAR(100) NOT NULL, price INT NOT NULL);
+CREATE TABLE products (name VARCHAR(100) NOT NULL, price INT NOT NULL) ENGINE=InnoDB;
 ```
 
 ## 使い方

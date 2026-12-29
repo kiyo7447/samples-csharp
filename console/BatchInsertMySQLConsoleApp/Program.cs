@@ -1,4 +1,6 @@
 using System.Globalization;
+using System.Text;
+using Microsoft.VisualBasic.FileIO;
 using MySql.Data.MySqlClient;
 
 namespace BatchInsertExample
@@ -9,6 +11,9 @@ namespace BatchInsertExample
 	{
 		//1回のINSERT文で挿入する行数
 		const int BatchSize = 1000;
+
+		//UTF-8として正しくないファイルは、文字化けしたまま登録せずにエラーにする
+		static readonly Encoding StrictUtf8 = new UTF8Encoding(encoderShouldEmitUTF8Identifier: false, throwOnInvalidBytes: true);
 
 		static int Main(string[] args)
 		{
@@ -22,7 +27,7 @@ namespace BatchInsertExample
 
 			// データの読み取り
 			string fileName = args.Length > 0 ? args[0] : Path.Combine(AppContext.BaseDirectory, "data.csv");
-			List<Product> products = File.ReadLines(fileName).Where(line => line.Length > 0).Select(ParseLine).ToList();
+			List<Product> products = File.ReadLines(fileName, StrictUtf8).Where(line => line.Length > 0).Select(ParseLine).ToList();
 
 			// バッチ挿入の実行。途中で失敗したときは、全件を取り消す
 			using var connection = new MySqlConnection(connectionString);
@@ -42,14 +47,27 @@ namespace BatchInsertExample
 		}
 
 		/// <summary>
-		/// 「名前,価格」の1行を読み取る（引用符で囲んだカンマには対応しない）
+		/// 「名前,価格」の1行を読み取る。「"りんご,青森産",120」のように、引用符で囲んだ値にも対応する（値の中の改行には対応しない）
 		/// </summary>
 		public static Product ParseLine(string line)
 		{
-			string[] values = line.Split(',');
+			string[] values = SplitCsvLine(line);
 			if (values.Length != 2 || !int.TryParse(values[1], CultureInfo.InvariantCulture, out int price))
 				throw new FormatException($"「名前,価格」の形式ではありません: {line}");
 			return new Product(values[0], price);
+		}
+
+		static string[] SplitCsvLine(string line)
+		{
+			using var parser = new TextFieldParser(new StringReader(line)) { Delimiters = [","], TrimWhiteSpace = false };
+			try
+			{
+				return parser.ReadFields() ?? [];
+			}
+			catch (MalformedLineException ex)
+			{
+				throw new FormatException($"引用符の使い方が正しくありません: {line}", ex);
+			}
 		}
 
 		/// <summary>

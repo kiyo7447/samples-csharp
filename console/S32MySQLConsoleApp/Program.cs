@@ -1,5 +1,7 @@
 using System.Globalization;
+using System.Text;
 using Amazon.S3;
+using Microsoft.VisualBasic.FileIO;
 using MySql.Data.MySqlClient;
 
 namespace ProductMasterImporter
@@ -8,6 +10,9 @@ namespace ProductMasterImporter
 
 	public static class Program
 	{
+		//UTF-8として正しくないファイルは、文字化けしたまま登録せずにエラーにする
+		static readonly Encoding StrictUtf8 = new UTF8Encoding(encoderShouldEmitUTF8Identifier: false, throwOnInvalidBytes: true);
+
 		static async Task<int> Main()
 		{
 			// 接続先はソースに書かず、環境変数から読み取る
@@ -22,7 +27,7 @@ namespace ProductMasterImporter
 			// 認証情報とリージョンは、AWS SDKが環境変数や ~/.aws から自動で読み取る
 			using var s3Client = new AmazonS3Client();
 			using var response = await s3Client.GetObjectAsync(bucketName, "product_master.csv");
-			using var reader = new StreamReader(response.ResponseStream);
+			using var reader = new StreamReader(response.ResponseStream, StrictUtf8);
 
 			// 商品マスタテーブルに CSV ファイルのデータを挿入する。途中で失敗したときは、全件を取り消す
 			await using var connection = new MySqlConnection(connectionString);
@@ -53,14 +58,27 @@ namespace ProductMasterImporter
 		}
 
 		/// <summary>
-		/// 「商品コード,商品名,価格」の1行を読み取る（引用符で囲んだカンマには対応しない）
+		/// 「商品コード,商品名,価格」の1行を読み取る。引用符で囲んだ値にも対応する（値の中の改行には対応しない）
 		/// </summary>
 		public static ProductMaster ParseLine(string line)
 		{
-			string[] values = line.Split(',');
+			string[] values = SplitCsvLine(line);
 			if (values.Length != 3 || !int.TryParse(values[2], CultureInfo.InvariantCulture, out int price))
 				throw new FormatException($"「商品コード,商品名,価格」の形式ではありません: {line}");
 			return new ProductMaster(values[0], values[1], price);
+		}
+
+		static string[] SplitCsvLine(string line)
+		{
+			using var parser = new TextFieldParser(new StringReader(line)) { Delimiters = [","], TrimWhiteSpace = false };
+			try
+			{
+				return parser.ReadFields() ?? [];
+			}
+			catch (MalformedLineException ex)
+			{
+				throw new FormatException($"引用符の使い方が正しくありません: {line}", ex);
+			}
 		}
 	}
 }

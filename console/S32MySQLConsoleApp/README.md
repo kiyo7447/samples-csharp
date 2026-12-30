@@ -2,7 +2,7 @@
 
 Amazon S3上の `product_master.csv`（商品コード,商品名,価格）を読み取り、MySQLに1行ずつ挿入します。途中で失敗したときは、全件を取り消します。AWSの認証情報とリージョンは、AWS SDKが環境変数や `~/.aws` から読み取ります。
 
-CSVの文字コードはUTF-8です。それ以外の文字コードで保存したファイルは、エラーになります。取り消しには、トランザクションに対応したInnoDBのテーブルが必要です。
+CSVの文字コードはUTF-8です。それ以外の文字コードで保存したファイルは、エラーになります。列より長い値も、MySQLの設定に関係なくエラーにします。取り消しには、トランザクションに対応したInnoDBのテーブルが必要です。
 
 ```sql
 CREATE TABLE product_master (product_code VARCHAR(20) PRIMARY KEY, product_name VARCHAR(100) NOT NULL, price INT NOT NULL) ENGINE=InnoDB;

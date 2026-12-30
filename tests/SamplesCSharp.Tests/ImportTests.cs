@@ -1,3 +1,4 @@
+using System.Text;
 using BatchInsertExample;
 
 namespace SamplesCSharp.Tests;
@@ -43,6 +44,34 @@ public class ImportTests
 	{
 		Assert.ThrowsExactly<FormatException>(() => Program.ParseLine(line));
 		Assert.ThrowsExactly<FormatException>(() => ProductMasterImporter.Program.ParseLine(line));
+	}
+
+	[TestMethod]
+	public void UTF8のCSVはBOMがあってもなくても読み取れる()
+	{
+		foreach (bool bom in new[] { false, true })
+		{
+			var encoding = new UTF8Encoding(encoderShouldEmitUTF8Identifier: bom);
+			byte[] csv = [.. encoding.GetPreamble(), .. encoding.GetBytes("りんご,120\r\n\r\nみかん,80\r\n")];
+
+			CollectionAssert.AreEqual(new[] { new Product("りんご", 120), new Product("みかん", 80) }, Program.ReadProducts(new MemoryStream(csv)));
+			using var reader = ProductMasterImporter.Program.OpenCsv(new MemoryStream(csv));
+			Assert.AreEqual("りんご,120", reader.ReadLine());
+		}
+	}
+
+	[TestMethod]
+	[DataRow("utf-16")]
+	[DataRow("utf-16BE")]
+	[DataRow("utf-32")]
+	public void UTF8以外のBOMがあるCSVは例外になる(string name)
+	{
+		var encoding = Encoding.GetEncoding(name);
+		byte[] csv = [.. encoding.GetPreamble(), .. encoding.GetBytes("りんご,120\r\n")];
+
+		Assert.ThrowsExactly<DecoderFallbackException>(() => Program.ReadProducts(new MemoryStream(csv)));
+		using var reader = ProductMasterImporter.Program.OpenCsv(new MemoryStream(csv));
+		Assert.ThrowsExactly<DecoderFallbackException>(() => reader.ReadLine());
 	}
 
 	[TestMethod]

@@ -11,7 +11,7 @@ namespace ProductMasterImporter
 	public static class Program
 	{
 		//UTF-8として正しくないファイルは、文字化けしたまま登録せずにエラーにする
-		static readonly Encoding StrictUtf8 = new UTF8Encoding(encoderShouldEmitUTF8Identifier: false, throwOnInvalidBytes: true);
+		static readonly Encoding StrictUtf8 = new UTF8Encoding(encoderShouldEmitUTF8Identifier: true, throwOnInvalidBytes: true);
 
 		static async Task<int> Main()
 		{
@@ -27,11 +27,12 @@ namespace ProductMasterImporter
 			// 認証情報とリージョンは、AWS SDKが環境変数や ~/.aws から自動で読み取る
 			using var s3Client = new AmazonS3Client();
 			using var response = await s3Client.GetObjectAsync(bucketName, "product_master.csv");
-			using var reader = new StreamReader(response.ResponseStream, StrictUtf8);
+			using var reader = OpenCsv(response.ResponseStream);
 
 			// 商品マスタテーブルに CSV ファイルのデータを挿入する。途中で失敗したときは、全件を取り消す
 			await using var connection = new MySqlConnection(connectionString);
 			await connection.OpenAsync();
+			await EnableStrictModeAsync(connection);
 			await using var transaction = await connection.BeginTransactionAsync();
 			await using var command = new MySqlCommand(
 				"INSERT INTO product_master (product_code, product_name, price) VALUES (@product_code, @product_name, @price);",
@@ -55,6 +56,22 @@ namespace ProductMasterImporter
 
 			Console.WriteLine($"{count}件を挿入しました。");
 			return 0;
+		}
+
+		/// <summary>
+		/// CSVをUTF-8として開く。先頭のBOMは、あってもなくてもよい
+		/// 既定の自動判定を使うと、UTF-16のBOMがあるファイルも読み込んでしまうため、無効にする
+		/// </summary>
+		public static StreamReader OpenCsv(Stream stream) => new(stream, StrictUtf8, detectEncodingFromByteOrderMarks: false);
+
+		/// <summary>
+		/// このセッションで、MySQLを厳格モードにする
+		/// 厳格モードでないと、列より長い値は、途中で切られたまま登録される
+		/// </summary>
+		static async Task EnableStrictModeAsync(MySqlConnection connection)
+		{
+			await using var command = new MySqlCommand("SET SESSION sql_mode = CONCAT_WS(',', NULLIF(@@SESSION.sql_mode, ''), 'STRICT_ALL_TABLES')", connection);
+			await command.ExecuteNonQueryAsync();
 		}
 
 		/// <summary>
